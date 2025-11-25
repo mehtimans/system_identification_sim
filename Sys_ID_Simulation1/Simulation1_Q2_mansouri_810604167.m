@@ -25,7 +25,7 @@ sampling_num  = 2000;                 % Number of samples
 sampling_time = 0.02;                % Sampling time [seconds]
 sampling_rate = 1 / sampling_time;   % Sampling frequency [Hz]
 duration      = sampling_num / sampling_rate; % Duration of the signal [seconds]
-noise_power   = 0.0000001; 
+noise_power   = 0.001; 
 u_power       = 1;
 
 %% 2- Generate input data u_i(t) and noise e(t)
@@ -164,19 +164,19 @@ M = 100;
 
 % 5-1- Cross-Correlation and Auto-Correlation for Step input
 r1_hat_yu = Cross_Correlation_vec(u1_t, y1_t, M);
-R1_hat_u = Auto_Correlation_matrix(u1_t, M);
+[R1_hat_u, ~] = Auto_Correlation_matrix(u1_t, M);
 
 % 5-2- Cross-Correlation and Auto-Correlation for sine input
 r2_hat_yu = Cross_Correlation_vec(u2_t, y2_t, M);
-R2_hat_u = Auto_Correlation_matrix(u2_t, M);
+[R2_hat_u, ~] = Auto_Correlation_matrix(u2_t, M);
 
 % 5-3- Cross-Correlation and Auto-Correlation for multi-sine input
 r3_hat_yu = Cross_Correlation_vec(u3_t, y3_t, M);
-R3_hat_u = Auto_Correlation_matrix(u3_t, M);
+[R3_hat_u, ~] = Auto_Correlation_matrix(u3_t, M);
 
 % 5-4- Cross-Correlation and Auto-Correlation for white-noise input
 r4_hat_yu = Cross_Correlation_vec(u4_t, y4_t, M);
-R4_hat_u = Auto_Correlation_matrix(u4_t, M);
+[R4_hat_u, ~] = Auto_Correlation_matrix(u4_t, M);
 
 %% 6- Reconstruct outputs using estimated impulse responses
 %%
