@@ -131,7 +131,7 @@ plot(t, y3_t,'Linewidth',3);
 set(gca, 'fontsize',20 ,'fontname' ,'Times New Roman')
 xlabel ('t (s)', 'Fontweight', 'bold', 'fontsize', 20, 'fontname' ,'Times New Roman')
 ylabel ('output signals y_i(t)', 'Fontweight', 'bold', 'fontsize', 20, 'fontname','Times New Roman')
-legend('output for white-noise input', 'step response', 'Output for sine input', 'output for white-noise input')
+legend('output for white-noise input', 'step response', 'Output for sine input', 'output for multi-sine input')
 
 %% 4- Finding Estimation Window (M)
 %%
@@ -144,16 +144,15 @@ u_impulse_t(1) =  1 / sampling_time;        % Set the impulse at t = 1 (unit imp
 y_impulse_t = simulate_ARX(u_impulse_t, e_t, a1, a2, a3, b1, b2);
 
 % Plot the impulse response
-% figure
-% plot(t, y_impulse_t, 'LineWidth', 2);
-% set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
-% xlabel ('t (s)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
-% ylabel ('Output y(t)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
-% title('Impulse Response of ARX System')
+figure
+plot(t, y_impulse_t, 'LineWidth', 2);
+set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
+xlabel ('t (s)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
+ylabel ('Impulse Response', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
 
 % 4-3- From the impulse response plot, we observe that the system output
 % converges after approximately 100 steps. Therefore, we choose M = 100
-M = 100;
+M = 200;
 
 %% 5- Compute Cross-Correlation and Auto-Correlation for each inputs
 %%
@@ -244,4 +243,14 @@ ylabel('output y(t)', 'Fontweight', 'bold', 'fontsize', 20, 'fontname', 'Times N
 legend('True noisy output (white-noise input)', 'Estimated output')
 grid on
 
+% Plot 
+figure
+plot(t(1:M+1) ,h_hat_1,'Linewidth',0.2); hold on
+plot(t(1:M+1) ,h_hat_2,'Linewidth',3);   hold on
+plot(t(1:M+1), h_hat_3,'Linewidth',3);   hold on
+plot(t(1:M+1), h_hat_4,'Linewidth',3);
+set(gca, 'fontsize',20 ,'fontname' ,'Times New Roman')
+xlabel ('t (s)', 'Fontweight', 'bold', 'fontsize', 20, 'fontname' ,'Times New Roman')
+ylabel ('impulse response', 'Fontweight', 'bold', 'fontsize', 20, 'fontname','Times New Roman')
+legend( 'impulse response for step input', 'impulse response for sine input', 'impulse response for multi-sin input', 'impulse response for white-noise input')
 

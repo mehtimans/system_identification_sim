@@ -16,7 +16,7 @@ sampling_rate = 1 / sampling_time; % sampling frequency [Hz]
 
 duration =  sampling_num/ sampling_rate; % duration of the noise signal [seconds]
 
-freq_bound = [1e-7; 1e2];
+freq_bound = [1e-1; 1e2];
 
 freq_num = 1000;
 

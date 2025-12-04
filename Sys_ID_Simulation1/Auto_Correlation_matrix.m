@@ -14,7 +14,7 @@
 % Email: [mmhdimansouri@gmail.com]
 %% Construct the Auto-Correlation Matrix R_uu for lags 0 to M
 %%
-function R_hat_u = Auto_Correlation_matrix (u, M)
+function [R_hat_u, r_hat_u]  = Auto_Correlation_matrix (u, M)
     N = length(u); % Number of samples in the input signal 
     r_hat_u = zeros(M+1, 1); % Initialize auto-correlation vector for lags 0 to M 
     R_hat_u = zeros(M+1, M+1);   % Initialize the auto-correlation matrix (size (M+1) x (M+1))
