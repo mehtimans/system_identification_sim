@@ -5,7 +5,7 @@ close all
 %% 
 % Implementation for System Identification Course - Simulation 1, Task 4
 %
-% Author: [M.M.Mansouri] | Date: [2025-11-22] 
+% Author: [M.M.Mansouri] | Date: [2025-11-25] 
 % Email: [mmhdimansouri@gmail.com]
 
 %% 1- Parameters
@@ -96,7 +96,7 @@ plot(w, 20 * log10(mag),'Linewidth',1.5);
 set(gca, 'fontsize',20 ,'fontname' ,'Times New Roman')
 xlabel('\omega (rad/sample)', 'Fontweight', 'bold', 'fontsize', 20, 'fontname' ,'Times New Roman')
 ylabel('Magnitude [dB]',       'Fontweight', 'bold', 'fontsize', 20, 'fontname','Times New Roman')
-title('True FRF magnitude |H(e^{j\omega})|')
+% title('True FRF magnitude |H(e^{j\omega})|')
 
 %% 5- Finding Estimation Window (M)
 %%
@@ -113,17 +113,16 @@ plot(t, y_impulse_t, 'LineWidth', 2);
 set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
 xlabel ('t (s)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
 ylabel ('Output y(t)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
-title('Impulse Response of ARX System')
+% title('Impulse Response of ARX System')
 
 % 5-3- From the impulse response plot, we observe that the system output
 % converges after approximately 100 steps. Therefore, we choose M = 100
 
 % 5-3-1 if we use all samples as M
-% M = sampling_num;
+M = sampling_num;
 M1 = sampling_num;
 
 % 5-3-2 if we use 5% of samples as M
-M = 0.05 * sampling_num;
 M2 = 0.05 * sampling_num;
 
 % 5-3-3 if we use 15% of samples as M
@@ -163,14 +162,16 @@ plot(omega, abs(Phi_u), 'LineWidth', 2);
 set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
 xlabel('\omega (rad/s)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
 ylabel('|\Phi_u(\omega)|',    'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
+grid on
 % title('Input spectrum |\Phi_u(\omega)|')
 
 % Plot |Φ_yu(ω)|
-figure
-plot(omega, abs(Phi_yu), 'LineWidth', 2);
-set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
-xlabel('\omega (rad/s)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
-ylabel('|\Phi_{yu}(\omega)|', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
+% figure
+% plot(omega, abs(Phi_yu), 'LineWidth', 2);
+% set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
+% xlabel('\omega (rad/s)', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
+% ylabel('|\Phi_{yu}(\omega)|', 'FontWeight', 'bold', 'FontSize', 20, 'FontName', 'Times New Roman')
+% grid on
 % title('Cross-spectrum |\Phi_{yu}(\omega)|')
 
 %% 8- FRF estimate H(e^{j\omega}) and comparison with true FRF
@@ -193,68 +194,4 @@ set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
 xlabel('\omega (rad/s)', 'FontWeight','bold');
 ylabel('Magnitude [dB]',       'FontWeight','bold');
 legend('Estimated FRF','True FRF (bode)','Location','Best');
-title('FRF magnitude: estimated vs. true')
-
-
-%% 6- Compute Cross-Correlation and Auto-Correlation for each inputs
-%%
-
-% The following steps compute the **Cross-Correlation** and **Auto-Correlation** 
-
-% 1
-[r_uu1, lags1] = xcorr(u_t, M1, 'biased');
-[r_yu1, ~] = xcorr(y_t, u_t, M1, 'biased');
-Phi_u1  = fftshift(fft(r_uu1));    % Φ_u(ω)
-Phi_yu1 = fftshift(fft(r_yu1));    % Φ_yu(ω)
-omega1 = linspace(-pi, pi, length(r_uu1));
-H_hat1 = Phi_yu1 ./ (Phi_u1 + 1e-12);  
-idx11 = omega1 >= 0;
-omega_pos1 = omega1(idx11);  
-H_hat_pos1 = H_hat1(idx11);
-
-% % 2
-[r_uu2, lags2] = xcorr(u_t, M2, 'biased');
-[r_yu2, ~] = xcorr(y_t, u_t, M2, 'biased'); 
-tau2 = lags2;  % lag index vector (same size as r_uu, r_yu)
-w3_M2 = zeros(size(tau2));
-idx2  = abs(tau2) <= M2;                       % where window is nonzero
-w3_M2(idx2) = 0.5 * (1 + cos(pi * tau2(idx2) / M2));
-r_uu2 = r_uu2 .* w3_M2;
-r_yu2 = r_yu2 .* w3_M2;
-Phi_u2  = fftshift(fft(r_uu2));    % Φ_u(ω)
-Phi_yu2 = fftshift(fft(r_yu2));    % Φ_yu(ω)
-omega2 = linspace(-pi, pi, length(r_uu2)); 
-H_hat2 = Phi_yu2 ./ (Phi_u2 + 1e-12);  
-idx22 = omega2 >= 0;
-omega_pos2 = omega2(idx22);  
-H_hat_pos2 = H_hat2(idx22);
-
-% 3
-[r_uu3, lags3] = xcorr(u_t, M3, 'biased');
-[r_yu3, ~] = xcorr(y_t, u_t, M3, 'biased');
-tau3 = lags3;  % lag index vector (same size as r_uu, r_yu)
-w3_M3 = zeros(size(tau3));
-idx3  = abs(tau3) <= M3;                       % where window is nonzero
-w3_M3(idx3) = 0.5 * (1 + cos(pi * tau3(idx3) / M3));
-r_uu3 = r_uu3 .* w3_M3;
-r_yu3 = r_yu3 .* w3_M3;
-Phi_u3  = fftshift(fft(r_uu3));    % Φ_u(ω)
-Phi_yu3 = fftshift(fft(r_yu3));    % Φ_yu(ω)
-omega3 = linspace(-pi, pi, length(r_uu3)); 
-H_hat3 = Phi_yu3 ./ (Phi_u3 + 1e-12);  
-idx33 = omega3 >= 0;
-omega_pos3 = omega3(idx33);  
-H_hat_pos3 = H_hat3(idx33);
-
-%  % Plot magnitude of estimated FRF and true FRF
-figure
-plot(omega_pos1, 20*log10(abs(H_hat_pos1)), 'LineWidth', 2); hold on;
-plot(omega_pos2, 20*log10(abs(H_hat_pos2)), 'LineWidth', 2); hold on;
-plot(omega_pos3, 20*log10(abs(H_hat_pos3)), 'LineWidth', 2); hold on;
-plot(w, 20*log10(mag), '--', 'LineWidth', 2);
-grid on;
-set(gca, 'FontSize', 20, 'FontName', 'Times New Roman')
-xlabel('\omega (rad/s)', 'FontWeight','bold');
-ylabel('Magnitude [dB]',       'FontWeight','bold');
-legend('Estimated FRF with M = sampling num','Estimated FRF with M = 5% sampling num', 'Estimated FRF with M = 15% sampling num', 'True FRF (bode)','Location','Best');
 % title('FRF magnitude: estimated vs. true')

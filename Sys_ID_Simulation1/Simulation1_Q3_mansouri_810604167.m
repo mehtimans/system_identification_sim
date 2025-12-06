@@ -3,11 +3,10 @@ clear
 close all
 
 %% 
-% Implementation for System Identification Course - Simulation 1, Tas3
+% Implementation for System Identification Course - Simulation 1, Task3
 %
-% Author: [M.M.Mansouri] | Date: [2025-11-20] 
-% Email: [mmhdimansouri@gmail.com]
-
+% Author: [M.M.Mansouri] | Date: [2025-11-9] 
+% Email: [mmhdimansouri@gmail.com]29
 %% 1- Parameters
 %%
 % Experiment specifications such as sampling time, duration, and other relevant parameters.
@@ -170,120 +169,63 @@ legend('Estimated phase', ...
        'True phase', ...
        'Location','Best')
 
-%% 
+
+%% 5- Effect of T on identification quality (with noise + Monte Carlo)
 %%
-H_mag_imp_noise   = zeros(freq_num,1);  % Estimated FRF magnitude |H(e^{jω})|
-H_phase_imp_noise = zeros(freq_num,1);  % Estimated FRF phase φ(ω)
-H_mag_bas_noise   = zeros(freq_num,1);
 
-for i = 1:freq_num
-    omega = omega_d(i); % Current digital frequency ω
+% Pick one test frequency 
+idx0   = round(freq_num * 0.3);      
+omega0 = omega_d(idx0);  % digital frequency (rad/sample)
 
-    % Input signal: single sine at frequency ω
-    u_t = sin(omega * k);
+% True FRF at this frequency (from bode result)
+mag_true0 = mag(idx0);  % true magnitude
 
-    % System output for this input
-    y_t = simulate_ARX(u_t, e_t, a1, a2, a3, b1, b2);
+% Deterministic input for this single frequency (same in all runs)
+u_t = sin(omega0 * k); % input
 
-    % Use only the steady-state part of the response
-    y_ss = y_t(end-Nss+1:end);
+% Different T values (= number of samples in the steady-state window)
+T_vec = [200 400 800 1600 3200];        
+nT    = length(T_vec);
 
-    % Compute projections onto sin(ωk) and cos(ωk)
-    ys = sum( y_ss .* sin(omega * k_ss) );   % y_s(T)
-    yc = sum( y_ss .* cos(omega * k_ss) );   % y_c(T)
+% Monte Carlo settings
+Nsims = 200;  % number of noise realizations
 
-    % Phase estimate
-    phi = atan2(yc, ys); % φ(ω)
-    H_phase_imp_noise(i) = phi;
+% Store errors: rows = T, columns = realization
+mag_err_MC = zeros(nT, Nsims);
 
-    % Magnitude estimate
-    H_mag_imp_noise(i) = 2 * ys / (Tseg * cos(phi) + eps);
+for m = 1:Nsims
+    % white Gaussian noise with variance = noise_power
+    e_t_MC = sqrt(noise_power) * randn(sampling_num,1);
 
-    H_mag_bas_noise(i) = max(y_t);
+    % noisy output for this realization
+    y_t_MC = simulate_ARX(u_t, e_t_MC, a1, a2, a3, b1, b2);
+
+    for iT = 1:nT
+        Tseg = T_vec(iT); % current window length
+        k_ss = k(end-Tseg+1:end); % time indices of window
+        y_ss = y_t_MC(end-Tseg+1:end); % steady-state samples
+
+        % Projections y_s(T), y_c(T)
+        ys = sum( y_ss .* sin(omega0 * k_ss) );
+        yc = sum( y_ss .* cos(omega0 * k_ss) );
+
+        % Estimated phase and magnitude
+        phi_hat   = atan2(yc, ys);             % phase estimate
+        H_mag_hat = 2 * ys / (Tseg * cos(phi_hat) + eps);  % mag estimate
+
+        % Magnitude error (in dB) for this realization and T
+        mag_err_MC(iT, m) = abs(20*log10(abs(H_mag_hat)) - 20*log10(mag_true0));
+    end
 end
 
-% Plot improved magnitude vs true FRF
+% Average error over Monte Carlo runs
+mag_err_mean = mean(mag_err_MC, 2);
+
+% Simple plot: mean error vs T
 figure
-plot(omega_d, 20*log10(abs(H_mag_imp_noise)), 'LineWidth', 2); hold on
-plot(omega_d, 20*log10(abs(H_mag_bas_noise)), 'LineWidth', 2); hold on
-plot(omega_d, 20*log10(mag), '--', 'LineWidth', 2);
+plot(T_vec, mag_err_mean, 'o-', 'LineWidth', 2, 'MarkerSize', 8);
 grid on
-set(gca, 'fontsize',20 ,'fontname','Times New Roman')
-xlabel('\omega (rad/s)', 'Fontweight', 'bold', 'fontsize', 20, 'fontname','Times New Roman')
-ylabel('Magnitude [dB]', 'Fontweight', 'bold', 'fontsize', 20, 'fontname','Times New Roman')
-legend('Improved |H(e^{j\omega})', 'basic |H(e^{j\omega})',...
-    'True |H(e^{j\omega})|', 'Location','Best')
-
-%% 9- FRF estimation with noise, T = multiple of input period
-
-nPeriods  = [50, 100, 200, 1000];   % number of periods to use
-Var_ratio = zeros(length(nPeriods),1);
-
-% Choose one test frequency (away from the notch so E_ys is not ~0)
-omega0 = 1.0;                          % rad/sample (you can try 0.8, 1.2, ...)
-
-% Period in samples and Monte-Carlo count
-Np  = round(2*pi / omega0);            % period in samples
-Nmc = 500;                             % number of runs for each T
-
-for it = 1:length(nPeriods)
-    j    = nPeriods(it);
-    Tseg = j * Np;                     % T is an integer multiple of Np
-    kT   = (0:Tseg-1)';                % local time index
-
-    ys_all = zeros(Tseg,1);             % store y_s(T) for each realization
-
-    for r = 1:Tseg
-        % Input u(k) = sin(ω0 k)
-        u_T = sin(omega0 * kT);
-
-        % System output for this T and noise realization
-        y_T = simulate_ARX(u_T, e_t, a1, a2, a3, b1, b2);
-
-        % y_s(T) = sum y(k) sin(ω0 k)
-        ys_all(r) = sum( y_T .* sin(omega0 * kT) );
-    end
-
-    for i = 1:freq_num
-        omega = omega_d(i); % Current digital frequency ω
-    
-        % Input signal: single sine at frequency ω
-        u_t = sin(omega * k);
-    
-        % System output for this input
-        y_t = simulate_ARX(u_t, e_t, a1, a2, a3, b1, b2);
-    
-        % Use only the steady-state part of the response
-        y_ss = y_t(end-Nss+1:end);
-    
-        % Compute projections onto sin(ωk) and cos(ωk)
-        ys = sum( y_ss .* sin(omega * k_ss) );   % y_s(T)
-        yc = sum( y_ss .* cos(omega * k_ss) );   % y_c(T)
-    
-        % Phase estimate
-        phi = atan2(yc, ys); % φ(ω)
-        H_phase_imp_noise(i) = phi;
-    
-        % Magnitude estimate
-        H_mag_imp_noise(i) = 2 * ys / (Tseg * cos(phi) + eps);
-    
-        H_mag_bas_noise(i) = max(y_t);
-    end
-
-    % Sample mean and variance of y_s(T)
-    E_ys   = mean(ys_all);
-    Var_ys = var(ys_all, 1);           % population variance
-
-    Var_ratio(it) = Var_ys / abs(E_ys);
-end
-
-% Plot Var[y_s(T)] / E[y_s(T)] versus T
-T_list = nPeriods * Np * sampling_time;     % experiment length in seconds
-
-figure
-plot(T_list, Var_ratio, 'o-', 'LineWidth', 2);
-grid on
-set(gca, 'fontsize',20 ,'fontname','Times New Roman')
-xlabel('T (s)', 'Fontweight','bold', 'fontsize',20, 'fontname','Times New Roman')
-ylabel('Var[y_s(T)] / E[y_s(T)]', 'Fontweight','bold', 'fontsize',20, 'fontname','Times New Roman')
-title('Effect of experiment length T (multiple of period) on noise')
+set(gca,'fontsize',18,'fontname','Times New Roman')
+xlabel('T (number of samples)', 'Fontweight','bold')
+ylabel('Mean |Mag error| [dB]', 'Fontweight','bold')
+title(['Effect of T on FRF estimate at \omega_0 = ' num2str(omega0,'%.2f') ' rad/sample'])
